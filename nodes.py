@@ -1,14 +1,12 @@
-from openai.types.realtime import (
-    realtime_transcription_session_audio_input_turn_detection,
-)
-
 from config import llm, structured_llm, checker_llm, REQUIRED_RULES
 from langchain_core.messages import SystemMessage, HumanMessage
 from state import ComplianceState
-from config import tool_llm
+from config import tool_llm, RULE_KEYS
 from tools import TOOLS
 from rag import retrieve_context
+from presence import detect_presence, build_cloud
 
+REF_CLOUD = build_cloud()
 
 def extractor_node(state: ComplianceState) -> dict:
     # узел, который формирует добавку в state: ComplianceState, где будут куски договора
@@ -34,6 +32,11 @@ def retriever_node(state: ComplianceState) -> dict:
     # берем из state путь к контракту, добавляем поля и количество близких
     context = retrieve_context(path, REQUIRED_RULES, k=2)
     return {"relevant_excerpts": context}
+
+
+def presence_node(state: ComplianceState) -> dict:
+    presence = detect_presence(state['pdf_path'], REF_CLOUD)
+    return {"presence": presence}
 
 
 def checker_node(state: ComplianceState) -> dict:
@@ -64,6 +67,15 @@ def checker_node(state: ComplianceState) -> dict:
             #                     «trust this» — намёк модели: по лимиту верь коду, не пересчитывай сам.
         ]
     )
+
+    # жестко проверяем, есть ли в договоре вообще похожий на клаузу пункт.
+    # если нет, то сразу отбрасываем
+    presence = state["presence"]
+    results = report.results
+    for key, res in zip(RULE_KEYS, results):
+        if not presence[key]:
+            res.passed = False
+
     return {"results": report.results}
 
 

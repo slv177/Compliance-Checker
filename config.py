@@ -20,3 +20,6 @@ REQUIRED_RULES = [
     "Contract must define a liability limit.",
     "Contract must include a data protection / GDPR clause.",
 ]
+
+RULE_KEYS = ["applicable_law", "responsibility_limit", "data_protection"]
+#           REQUIRED_RULES[0]   REQUIRED_RULES[1]       REQUIRED_RULES[2]

@@ -9,3 +9,4 @@ class ComplianceState(TypedDict):
     clauses: list[Clause]  # найденые clause списком
     results: list[ComplianceResult]
     report: str
+    presence: dict # тут будет тип клаузы и bool от детектора

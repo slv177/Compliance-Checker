@@ -1,0 +1,7 @@
+  {
+    "full_compliant.pdf": {"applicable_law": true, "responsibility_limit": true, "data_protection": true},
+    "missing_gdpr.pdf": {"applicable_law": true, "responsibility_limit": true, "data_protection": false},
+    "low_liability.pdf": {"applicable_law": true, "responsibility_limit": false, "data_protection": true},
+    "missing_law.pdf": {"applicable_law": false, "responsibility_limit": true, "data_protection": true},
+    "only_law.pdf": {"applicable_law": true, "responsibility_limit": false, "data_protection": false}
+  }

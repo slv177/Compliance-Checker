@@ -1,11 +1,13 @@
 from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
+# from langchain_openai import ChatOpenAI
 from models import ExtractionResult, ComplianceReport
 from tools import check_liability_limit
+from langchain_aws import ChatBedrockConverse
 
 load_dotenv()
 
-llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+# llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+llm = ChatBedrockConverse(model="global.anthropic.claude-haiku-4-5-20251001-v1:0", region_name="us-east-1", temperature=0)
 structured_llm = llm.with_structured_output(ExtractionResult)
 checker_llm = llm.with_structured_output(ComplianceReport)
 tool_llm = llm.bind_tools(

@@ -5,6 +5,8 @@ annotated-types==0.7.0
 anyio==4.13.0
 attrs==26.1.0
 black==26.5.1
+boto3==1.43.36
+botocore==1.43.36
 certifi==2026.5.20
 charset-normalizer==3.4.7
 click==8.4.1
@@ -19,6 +21,7 @@ idna==3.16
 jiter==0.15.0
 jsonpatch==1.33
 jsonpointer==3.1.1
+langchain-aws==1.6.0
 langchain-classic==1.0.8
 langchain-community==0.4.2
 langchain-core==1.4.7

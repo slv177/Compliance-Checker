@@ -7,7 +7,7 @@
 - presence, детектор наличия клаузулы. Сравнивает чанки договора с облаком эталонных формулировок (reference_clauses.py) по косинусной близости эмбеддингов: если максимальная близость ниже порога - клаузулы в договоре нет. Это защита от галлюцинаций: без нее extractor "находил" клаузулу там, где ее нет.
 - extractor, для приведения к структуре "клауза" -> "точная цитата из договора, по смыслу связанная с клаузой" 
 - checker, который выносит вердикт, соответствует ли договор клаузе. Вердикт presence имеет право вето: если детектор говорит "клаузулы нет", checker не может поставить "соответствует".
-- reporter, который формирует человекопонятный текст на основании checker'ов.
+- reporter, который собирает итоговый отчет. Секции с вердиктами и цитатами собирает код, а не LLM - критичные факты нельзя отдавать на пересказ модели. LLM пишет только резюме и рекомендации.
 
 Добавлен один tool, чтоб сравнить суммы по лимиту ответственности - мы не доверяем llm математические операции.
 
@@ -65,42 +65,52 @@ graph TD;
 <details>
 <summary>Отчёт системы (кликни, чтобы развернуть)</summary>
 
-### КРАТКИЙ ОТЧЁТ О СООТВЕТСТВИИ ДОГОВОРА
+### Contract Compliance Report
 
-#### Итоговый результат
-**Соблюдено требований: 2 из 3 (66,7%)**
-
----
-
-#### Детализация
-
-##### ✅ Соблюдено (2 требования)
-
-1. **Применимое право (Governing Law)**
-   - Договор чётко определяет швейцарское право
-   - Установлена исключительная юрисдикция судов Цюриха
-
-2. **Лимит ответственности (Liability Limit)**
-   - Установлен лимит: USD 5,000,000
-   - Превышает минимальный порог (USD 1,000,000)
-   - Требование выполнено с запасом
-
-##### ❌ Нарушено (1 требование)
-
-3. **Защита данных / GDPR**
-   - Соответствующий раздел отсутствует
-   - Критическое упущение для современных контрактов
+**Result: 2 of 3 requirements met**
 
 ---
 
-#### Рекомендации
+##### Applicable Law (Governing Law)
 
-| Приоритет | Действие |
-|-----------|----------|
-| **ВЫСОКИЙ** | Добавить раздел GDPR/Data Protection с указанием: обработки персональных данных, прав субъектов, мер безопасности |
-| **СРЕДНИЙ** | Провести полный аудит договора (возможны другие пропуски в извлеченных фрагментах) |
-| **НИЗКИЙ** | Условия по праву и ответственности оптимальны |
+**Verdict:** ✅ PASSED
 
-**Вывод:** Договор требует срочного дополнения GDPR-клаузулой перед подписанием.
+**Assessment:** The contract clearly specifies that it shall be governed by and construed in accordance with the laws of Switzerland, with exclusive jurisdiction of the courts of Zurich
+
+**Contract quote:**
+> "This Agreement shall be governed by and construed in accordance with the laws of Switzerland, and the parties submit to the exclusive jurisdiction of the courts of Zurich."
+
+---
+
+##### Liability Limit
+
+**Verdict:** ✅ PASSED
+
+**Assessment:** The contract defines a total liability limit of USD 5,000,000, which exceeds the minimum required threshold of USD 1,000,000
+
+**Contract quote:**
+> "The total liability of the Reinsurer under this Agreement shall not exceed USD 5,000,000 (five"
+
+---
+
+##### Data Protection / GDPR
+
+**Verdict:** ❌ FAILED
+
+**Assessment:** No data protection or GDPR clause was found in the extracted contract clauses provided
+
+*Clause not found in the contract.*
+
+---
+
+#### Summary & Recommendations
+
+**Summary:**
+The contract demonstrates strong compliance in governing law and liability provisions; however, it contains a critical gap in data protection requirements. Given the applicability of GDPR to Swiss operations and cross-border data flows, this omission presents significant legal and operational risk.
+
+**Recommendations:**
+1. **Immediately add a comprehensive Data Protection clause** that explicitly addresses GDPR compliance, including data processing roles (controller/processor), lawful basis for processing, data subject rights, and breach notification procedures aligned with GDPR Article 33 timelines.
+2. **Include a Data Processing Addendum (DPA)** as a binding schedule to the contract, specifying technical and organizational security measures, sub-processor authorization, and data transfer mechanisms (such as Standard Contractual Clauses if transfers occur outside the EEA).
+3. **Conduct a data audit** to identify all personal data flows under this contract and ensure appropriate legal mechanisms are in place before contract execution.
 
 </details>

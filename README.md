@@ -42,6 +42,7 @@ graph TD;
         checker(checker)
         retriever(retriever)
         reporter(reporter)
+        check_liability_limit[[check_liability_limit]]:::tool
         __end__([<p>__end__</p>]):::last
         __start__ --> retriever;
         retriever --> presence;
@@ -49,9 +50,11 @@ graph TD;
         extractor --> checker;
         checker --> reporter;
         reporter --> __end__;
+        checker -.->|tool| check_liability_limit;
         classDef default fill:#f2f0ff,line-height:1.2
         classDef first fill-opacity:0
         classDef last fill:#bfb6fc
+        classDef tool fill:#fff7e6,stroke-dasharray: 5 5
 ```
 
 ## Пример работы

@@ -34,7 +34,10 @@ class ComplianceResult(BaseModel):
     passed: bool = Field(
         description="соблюдено ли требование в договоре"
     )  # соблюдено или нет
-    reason: str = Field(description="обоснование")  # пояснение/цитата
+    reason: str = Field(description="обоснование")  # пояснение
+    # цитата заполняется кодом в checker_node, а не LLM (значение от LLM перезаписывается) —
+    # код не может перефразировать или сократить цитату
+    quote: str | None = None
 
 
 class ComplianceReport(BaseModel):

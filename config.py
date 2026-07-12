@@ -25,3 +25,10 @@ REQUIRED_RULES = [
 
 RULE_KEYS = ["applicable_law", "responsibility_limit", "data_protection"]
 #           REQUIRED_RULES[0]   REQUIRED_RULES[1]       REQUIRED_RULES[2]
+
+# человекочитаемые названия клауз для заголовков секций отчета
+RULE_TITLES = {
+    "applicable_law": "Applicable Law (Governing Law)",
+    "responsibility_limit": "Liability Limit",
+    "data_protection": "Data Protection / GDPR",
+}

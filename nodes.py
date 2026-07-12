@@ -1,7 +1,7 @@
 from config import llm, structured_llm, checker_llm, REQUIRED_RULES
 from langchain_core.messages import SystemMessage, HumanMessage
 from state import ComplianceState
-from config import tool_llm, RULE_KEYS
+from config import tool_llm, RULE_KEYS, RULE_TITLES
 from tools import TOOLS
 from rag import retrieve_context
 from presence import detect_presence, build_cloud
@@ -58,7 +58,7 @@ def checker_node(state: ComplianceState) -> dict:
         [
             SystemMessage(
                 content="проверяешь договор на соответствование требованиям, "
-                "по каждому правилу вердикт passed + reason"
+                "по каждому правилу вердикт passed + reason, reason пиши по-английски"
             ),
             HumanMessage(
                 content=f"Extracted clauses:\n{clauses_text}\n\nRequired rules:\n{rules_text}"
@@ -72,7 +72,12 @@ def checker_node(state: ComplianceState) -> dict:
     # если нет, то сразу отбрасываем
     presence = state["presence"]
     results = report.results
+    # цитаты переносим в результат кодом, не через LLM — код не перефразирует.
+    # quote остается ЧИСТОЙ цитатой без пометок: подтвержденность видна из presence,
+    # а слова-пометки добавляет reporter на этапе презентации
+    quotes = {c.clause_type: c.text for c in state["clauses"]}
     for key, res in zip(RULE_KEYS, results):
+        res.quote = quotes.get(key)
         if not presence[key]:
             res.passed = False
 
@@ -80,18 +85,54 @@ def checker_node(state: ComplianceState) -> dict:
 
 
 def reporter_node(state: ComplianceState) -> dict:
-    verdicts = "\n".join(
-        f"- {r.rule} | passed={r.passed} | {r.reason}" for r in state["results"]
+    # отчет собирает КОД, а не LLM: название, вердикт и цитата — факты,
+    # LLM мог бы их пересказать/сократить. LLM пишет только резюме и рекомендации
+    results = state["results"]
+    presence = state["presence"]
+
+    sections = []
+    for key, res in zip(RULE_KEYS, results):
+        verdict = "✅ PASSED" if res.passed else "❌ FAILED"
+        if res.quote is None:
+            quote_block = "*Clause not found in the contract.*"
+        elif presence[key]:
+            quote_block = f'**Contract quote:**\n> "{res.quote}"'
+        else:
+            # extractor что-то нашел, но детектор наличие не подтвердил
+            quote_block = (
+                "**Contract quote (unconfirmed — presence detector "
+                f'did not find this clause):**\n> "{res.quote}"'
+            )
+        sections.append(
+            f"### {RULE_TITLES[key]}\n\n"
+            f"**Verdict:** {verdict}\n\n"
+            f"**Assessment:** {res.reason}\n\n"
+            f"{quote_block}"
+        )
+
+    passed_count = sum(r.passed for r in results)
+    header = (
+        "# Contract Compliance Report\n\n"
+        f"**Result: {passed_count} of {len(results)} requirements met**"
     )
 
-    report = llm.invoke(
+    facts = "\n".join(
+        f"- {RULE_TITLES[key]}: {'passed' if res.passed else 'FAILED'} — {res.reason}"
+        for key, res in zip(RULE_KEYS, results)
+    )
+    summary = llm.invoke(
         [
             SystemMessage(
-                content="составь краткий отчёт о соответствии договора: "
-                "сколько требований соблюдено, что нарушено, дай рекомендации"
+                content="You are finishing a contract compliance report. "
+                "Based on the per-rule verdicts, write a short overall summary "
+                "(1-2 sentences) and concrete recommendations for the failed rules. "
+                "Markdown, no headings, in English."
             ),
-            HumanMessage(content=verdicts),
+            HumanMessage(content=facts),
         ]
     )
 
-    return {"report": report.content}
+    report = "\n\n---\n\n".join(
+        [header, *sections, f"## Summary & Recommendations\n\n{summary.content}"]
+    )
+    return {"report": report}

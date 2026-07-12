@@ -4,17 +4,28 @@
 
 Работаем с pdf договором в папке data. Этот pdf проходит по шагам:
 - retriever, для разбития договора на чанки, хранения их в vectorstore, подбора релевантных чанков. подбор выполняется в цикле, по одному прогону для каждой клаузулы.
+- presence, детектор наличия клаузулы. Сравнивает чанки договора с облаком эталонных формулировок (reference_clauses.py) по косинусной близости эмбеддингов: если максимальная близость ниже порога - клаузулы в договоре нет. Это защита от галлюцинаций: без нее extractor "находил" клаузулу там, где ее нет.
 - extractor, для приведения к структуре "клауза" -> "точная цитата из договора, по смыслу связанная с клаузой" 
-- checker, который выносит вердикт, соответствует ли договор клаузе.
+- checker, который выносит вердикт, соответствует ли договор клаузе. Вердикт presence имеет право вето: если детектор говорит "клаузулы нет", checker не может поставить "соответствует".
 - reporter, который формирует человекопонятный текст на основании checker'ов.
 
 Добавлен один tool, чтоб сравнить суммы по лимиту ответственности - мы не доверяем llm математические операции.
 
+LLM работает на AWS Bedrock - Claude Haiku 4.5 через ChatBedrockConverse. Эмбеддинги пока на OpenAI (text-embedding-3-small).
+
+Оценка качества
+- eval.py прогоняет систему по 5 размеченным договорам в data (разметка в ground_truth.json) и считает precision / recall / f1.
+- Позитивный класс - нарушение: пропустить нарушение хуже, чем поднять ложную тревогу, поэтому главная метрика - recall.
+- Текущий результат: precision = recall = f1 = 1.0. Набор маленький (15 проверок), так что это не "идеальная система", а "на этом наборе ошибок нет".
+- Прогон асинхронный (asyncio.gather + ainvoke), договоры проверяются параллельно - примерно в 3 раза быстрее последовательного.
+
 Как запустить
 (если кто-то захочет повторить 😊) 
   - pip install -r requirements.txt
-  - cp .env.example .env + вписать ключ
-  - python run.py
+  - cp .env.example .env + вписать ключ OpenAI (нужен для эмбеддингов)
+  - aws configure + доступ к Bedrock в us-east-1 (нужен для LLM)
+  - python run.py - проверка одного договора
+  - python eval.py - метрики по всем пяти
 
 ```mermaid
 ---
@@ -25,16 +36,18 @@ config:
 graph TD;
         __start__([<p>__start__</p>]):::first
         extractor(extractor)
+        presence(presence)
         checker(checker)
         retriever(retriever)
         reporter(reporter)
         __end__([<p>__end__</p>]):::last
         __start__ --> retriever;
-        checker --> reporter;
+        retriever --> presence;
+        presence --> extractor;
         extractor --> checker;
-        retriever --> extractor;
+        checker --> reporter;
         reporter --> __end__;
         classDef default fill:#f2f0ff,line-height:1.2
         classDef first fill-opacity:0
         classDef last fill:#bfb6fc
-`````
+```
